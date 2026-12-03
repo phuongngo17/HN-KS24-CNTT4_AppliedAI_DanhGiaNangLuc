@@ -1,7 +1,9 @@
 package vn.rikkei.jobmatch;
 
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -49,5 +51,31 @@ class InternBugFixTest {
         mvc.perform(get("/api/jobs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(greaterThanOrEqualTo(4)));
+    }
+
+    @Test
+    void b2_chiHienThiTinOpenVaVanXemDuocChiTietTinClosed() throws Exception {
+        mvc.perform(get("/api/jobs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(4))
+                .andExpect(jsonPath("$.content[*].status", everyItem(is("OPEN"))));
+
+        mvc.perform(get("/api/jobs").param("level", "INTERN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].status").value("OPEN"));
+
+        mvc.perform(get("/api/jobs").param("level", "MIDDLE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        mvc.perform(get("/api/jobs").param("skill", "java"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].status", everyItem(is("OPEN"))));
+
+        mvc.perform(get("/api/jobs/4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Middle DevOps"))
+                .andExpect(jsonPath("$.status").value("CLOSED"));
     }
 }
