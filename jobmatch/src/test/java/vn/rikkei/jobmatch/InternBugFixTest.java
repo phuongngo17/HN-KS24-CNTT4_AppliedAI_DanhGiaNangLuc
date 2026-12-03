@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -12,7 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -77,5 +80,41 @@ class InternBugFixTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Middle DevOps"))
                 .andExpect(jsonPath("$.status").value("CLOSED"));
+    }
+
+    @Test
+    @Transactional
+    void b3_chanNopHoSoVaoTinClosedVaGiuDungHanhViKhac() throws Exception {
+        // Tin đã đóng (id=4) -> 409 JOB_CLOSED
+        mvc.perform(post("/api/jobs/4/applications")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"candidateEmail\":\"new.user@example.com\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("JOB_CLOSED"));
+
+        // Tin không tồn tại -> 404 NOT_FOUND
+        mvc.perform(post("/api/jobs/9999/applications")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"candidateEmail\":\"new.user@example.com\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("NOT_FOUND"));
+
+        // Email đã nộp vào tin id=1 (an.nguyen@example.com) -> 409 ALREADY_APPLIED
+        mvc.perform(post("/api/jobs/1/applications")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"candidateEmail\":\"an.nguyen@example.com\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("ALREADY_APPLIED"));
+
+        // Nộp thành công vào tin OPEN (id=1) -> 201 SUBMITTED
+        mvc.perform(post("/api/jobs/1/applications")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"candidateEmail\":\"cuong.le@example.com\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("SUBMITTED"))
+                .andExpect(jsonPath("$.candidateEmail").value("cuong.le@example.com"));
     }
 }
