@@ -1,0 +1,53 @@
+package vn.rikkei.jobmatch;
+
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class InternBugFixTest {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Test
+    void b1_locSkillKhongPhanBietHoaThuongVaChuoiCon() throws Exception {
+        mvc.perform(get("/api/jobs").param("skill", "java"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.content[*].title", hasItem("Thực tập sinh Java")));
+
+        mvc.perform(get("/api/jobs").param("skill", "Java"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", hasItem("Thực tập sinh Java")));
+
+        mvc.perform(get("/api/jobs").param("skill", "sql"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[*].title", hasItem("Thực tập sinh Java")))
+                .andExpect(jsonPath("$.content[*].title", hasItem("Fresher Data Analyst")));
+
+        mvc.perform(get("/api/jobs").param("skill", "spring boot"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].title").value("Thực tập sinh Java"));
+
+        mvc.perform(get("/api/jobs").param("skill", "sql").param("level", "FRESHER"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].title").value("Fresher Data Analyst"));
+
+        mvc.perform(get("/api/jobs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(greaterThanOrEqualTo(4)));
+    }
+}
